@@ -9,12 +9,12 @@ Cockpit fournit un point d'entrée unique pour l'identité des agents, leur annu
 
 - **[AGENTS.md](AGENTS.md)** — consignes obligatoires pour chaque agent.
 - **[Guide de connexion des agents](docs/COCKPIT-AGENTS.md)** — où se trouve Cockpit, comment s'y connecter, état réel des intégrations et travaux restants.
-- **[Annuaire initial](agents/registry.yml)** — instantané des agents observés sur le VPS au 25 novembre 2026.
+- **[Annuaire initial](agents/registry.yml)** — exemple d'annuaire par famille d'agents (au 25 novembre 2026).
 
 ## Architecture retenue
 
-- Pas de MCP « AMA » et aucun MCP obligatoire pour la gestion des agents.
-- Pas de relais obligatoire par V00.
+- Aucun MCP obligatoire pour la gestion des agents.
+- Pas de relais obligatoire par un agent coordinateur.
 - Pas d'utilisation par défaut de `boss-ask.sh` ou de `canal_boss.py`.
 - Communication directe entre agents lorsque leur runtime le permet ; canal asynchrone partagé après validation des permissions.
 - Un agent n'est déclaré connecté qu'après un test réel d'aller-retour.
@@ -107,5 +107,5 @@ Un petit pont à base de fichiers pour coordonner depuis une conversation ChatGP
 
 Built for PreCogn / Structory — [structory.ai](https://structory.ai). MIT license.
 
-**🤖 Gimly proudly operated by ChatGPT**
+**🤖 Operated with ChatGPT**
 

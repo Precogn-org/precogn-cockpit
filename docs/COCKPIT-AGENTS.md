@@ -19,9 +19,8 @@ Cockpit est le point d'entrée commun de l'équipe d'agents PreCogn / Structory.
 ## 2. Décisions d'architecture
 
 - Nom court et unique : **Cockpit**.
-- Pas de MCP « AMA » : « AMA » était une mauvaise interprétation de « à mon avis ».
 - Pas de MCP obligatoire pour le registre ou la messagerie des agents.
-- Pas de dépendance à V00 : V00 peut rester un agent de l'équipe, mais ne doit pas être le passage obligé.
+- Pas de dépendance à un agent coordinateur : il peut rester un agent de l'équipe, mais ne doit pas être le passage obligé.
 - Pas de dépendance à `boss-ask.sh` ou à `canal_boss.py` pour les échanges courants. Ces scripts appartiennent à l'ancien prototype.
 - Les agents doivent pouvoir se découvrir et communiquer directement, avec un mécanisme commun de repli asynchrone.
 - Les connexions ne sont considérées opérationnelles qu'après un test aller-retour réel.
@@ -45,7 +44,7 @@ COCKPIT_OUTBOX    = $COCKPIT_LINK_DIR/outbox/
 
 Ces chemins sont les valeurs par défaut du prototype existant ; ils ne constituent pas la preuve que tous les comptes système peuvent y accéder.
 
-**Point de blocage vérifié sur le VPS :** les sessions Claude Code observées tournent sous le compte système `ubuntu`, tandis que la connexion VPS Connect utilisée par ChatGPT arrive sous un compte distinct, `cockpit`. Le compte `cockpit` ne peut pas traverser le répertoire privé `/home/ubuntu`. Le répertoire documentaire `/srv/cockpit-gpt` est lisible par le groupe `cockpit`, mais n'est pas inscriptible par ce groupe. Il n'existe donc pas encore de répertoire runtime partagé et vérifié entre ces deux identités.
+**Point de blocage vérifié sur le VPS :** les sessions Claude Code observées tournent sous le compte système des agents, tandis que la connexion VPS Connect utilisée par ChatGPT arrive sous un compte distinct et restreint. Ce compte restreint ne peut pas traverser le répertoire privé `/home/ubuntu`. Le répertoire documentaire `/srv/cockpit-gpt` est lisible par le groupe `cockpit`, mais n'est pas inscriptible par ce groupe. Il n'existe donc pas encore de répertoire runtime partagé et vérifié entre ces deux identités.
 
 Ne pas contourner cette séparation par `sudo`, changement d'utilisateur ou accès aux répertoires privés. La mise en place du partage doit être faite proprement par le propriétaire système autorisé, avec des permissions minimales et vérifiables.
 
@@ -53,7 +52,7 @@ Ne pas contourner cette séparation par `sudo`, changement d'utilisateur ou acc�
 
 ### Claude Code — agents persistants sur le VPS
 
-Les sessions Claude Code observées sont lancées sous `ubuntu` avec Remote Control.
+Les sessions Claude Code observées sont lancées sous le compte système des agents avec Remote Control.
 
 1. Lire `AGENTS.md` et ce guide.
 2. Retrouver son identifiant dans `agents/registry.yml`.
@@ -61,7 +60,7 @@ Les sessions Claude Code observées sont lancées sous `ubuntu` avec Remote Cont
 4. Pour un message asynchrone, utiliser l'outbox Cockpit uniquement lorsque le chemin partagé et ses droits ont été confirmés.
 5. Répondre avec son identifiant dans chaque échange et signaler les tâches bloquées.
 
-Aucun agent Claude ne doit supposer que V00 est le coordinateur obligatoire.
+Aucun agent Claude ne doit supposer qu'un agent coordinateur est obligatoire.
 
 ### Codex
 
@@ -71,7 +70,7 @@ Un processus Codex app-server a été observé sur le VPS, avec un transport Uni
 
 ### ChatGPT
 
-ChatGPT utilise la connexion VPS Connect autorisée, sans passer par V00 ni par `boss-ask.sh`. La connexion actuelle arrive sous l'identité système `cockpit` et ne donne pas accès au répertoire privé `/home/ubuntu`.
+ChatGPT utilise la connexion VPS Connect autorisée, sans passer par un agent coordinateur ni par `boss-ask.sh`. La connexion actuelle arrive sous une identité système restreinte et ne donne pas accès au répertoire privé des agents.
 
 **État : accès VPS direct disponible, accès au runtime partagé des agents non établi.** Il faut un espace de rendez-vous partagé à permissions minimales ou un mécanisme de transport autorisé. Ne pas prétendre que ChatGPT peut déjà lire les boîtes privées des agents.
 
@@ -81,7 +80,7 @@ Tout nouvel agent doit être ajouté à `agents/registry.yml` avec son identifia
 
 ## 5. Annuaire initial constaté
 
-L'annuaire versionné dans `agents/registry.yml` est un instantané des processus visibles sur le VPS le 25 novembre 2026. Il décrit des processus observés, pas une connectivité garantie.
+L'annuaire versionné dans `agents/registry.yml` est un exemple par famille d'agents (au 25 novembre 2026), sans les noms de sessions d'un déploiement réel. Il décrit des processus observés, pas une connectivité garantie.
 
 Les états sont volontairement prudents :
 - `observed_running` : session ou processus repéré ;
@@ -136,7 +135,7 @@ Les messages de type `broadcast` sont des annonces, pas des ordres d'exécution.
 
 ## 8. Travaux restant à faire pour une connexion réellement universelle
 
-1. **Créer le répertoire runtime partagé** entre les sessions `ubuntu` et l'identité VPS Connect `cockpit`, sans élargir l'accès aux répertoires privés.
+1. **Créer le répertoire runtime partagé** entre les sessions des agents et l'identité restreinte de la connexion VPS Connect, sans élargir l'accès aux répertoires privés.
 2. **Initialiser le registre runtime** à partir de `agents/registry.yml` et le synchroniser avec les sessions réellement présentes.
 3. **Valider les échanges directs Claude ↔ Claude** par un test aller-retour identifié.
 4. **Créer et tester l'adaptateur Codex ↔ Cockpit**, sans exposer le socket Unix.
@@ -148,7 +147,7 @@ Tant que ces tests ne sont pas terminés, le projet doit être présenté comme 
 
 ## 9. Ce qui n'est pas Cockpit
 
-Le service `llmprecogn-mcp` expose des fonctions de routage LLM. Il n'est pas un annuaire d'agents, ne gère pas les sessions Claude Code ou Codex et ne doit pas être présenté comme le mécanisme de connexion universel.
+Un service de routage LLM (MCP) expose des fonctions de routage de modèles. Il n'est pas un annuaire d'agents, ne gère pas les sessions Claude Code ou Codex et ne doit pas être présenté comme le mécanisme de connexion universel.
 
 ---
 

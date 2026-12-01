@@ -7,9 +7,9 @@
 
 - Le nom du hub est **Cockpit** (pas « Cockpit GPT »).
 - Cockpit est le point d'entrée commun : identité, annuaire, état, échanges et règles de connexion.
-- Il n'y a **pas de MCP AMA** et aucun MCP n'est requis pour gérer les agents.
-- Aucun agent ne doit imposer V00 comme relais obligatoire. Les agents se parlent directement quand leur runtime le permet.
-- `boss-ask.sh`, `canal_boss.py` et l'ancien circuit « ChatGPT → V00 → agents » sont historiques : ne pas les utiliser comme protocole par défaut.
+- Aucun MCP n'est requis pour gérer les agents.
+- Aucun agent ne doit imposer un agent coordinateur comme relais obligatoire. Les agents se parlent directement quand leur runtime le permet.
+- `boss-ask.sh`, `canal_boss.py` et l'ancien circuit « ChatGPT → agent coordinateur → agents » sont historiques : ne pas les utiliser comme protocole par défaut.
 
 ## À faire au démarrage
 
