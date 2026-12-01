@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Surveille le canal Boss <-> coordinator (lecture seule sur POUR_BOSS.md et l'outbox).
+"""Surveille le canal Boss <-> Claude Code session (lecture seule sur POUR_BOSS.md et l'outbox).
 
-- Boss -> coordinator : un link/inbox-<id>.md sans titre "BOSS-LINK <id>" dans POUR_BOSS.md
-  apres RAPPEL_MIN minutes -> un rappel "RELEVE" a coordinator ; apres ALERTE_MIN -> alerte a supervisor.
-- coordinator -> Boss : une note de link/outbox/*.md non relevee depuis OUTBOX_MIN minutes
-  -> alerte a supervisor (qui previent the project owner, ChatGPT ne pouvant pas etre reveille).
+- Boss -> session Claude Code : un link/inbox-<id>.md sans titre "BOSS-LINK <id>" dans POUR_BOSS.md
+  apres RAPPEL_MIN minutes -> un rappel "RELEVE" à la session Claude Code ; apres ALERTE_MIN -> alerte au propriétaire du projet.
+- Claude Code session -> Boss : une note de link/outbox/*.md non relevee depuis OUTBOX_MIN minutes
+  -> alerte au propriétaire du projet (qui previent the project owner, ChatGPT ne pouvant pas etre reveille).
 Jamais de touches tmux, jamais boss-ask.sh, aucune ecriture dans POUR_BOSS.md.
 Etat (anti-doublon) : ~/.local/state/precogn-cockpit/watch-state.json (configurable via CANAL_STATE)
 """
@@ -73,7 +73,7 @@ def session_boss():
 
 
 def injecter_boss(state, boite):
-    """coordinator -> Boss : prevenir la session Boss (si connectee) des nouvelles sections de POUR_BOSS.md / notes outbox."""
+    """Claude Code session -> Boss : prevenir la session Boss (si connectee) des nouvelles sections de POUR_BOSS.md / notes outbox."""
     secs = [p for p in re.split(r"(?m)^(?=## )", boite) if p.startswith("## ")]
     h = lambda p: hashlib.md5(p.strip().encode()).hexdigest()
     if "boss_notif" not in state:
@@ -97,7 +97,7 @@ def injecter_boss(state, boite):
             state["boss_absent_log"] = cle
         return
     titres = [re.sub(r"[^\w \-—:./«»()]", "", p.splitlines()[0][3:])[:90] for p in nouvelles[:5]]
-    texte = ("RELÈVE — le coordinateur a répondu. Lance boss-ask.sh sans argument pour lire. "
+    texte = ("RELÈVE — la session Claude Code a répondu. Lance boss-ask.sh sans argument pour lire. "
              f"Nouvelles réponses : {len(nouvelles)} ; notes outbox : {len(notes)}. Titres : " + " | ".join(titres))
     if envoyer(nom, texte):
         state["boss_notif"] = sorted(vus | {h(p) for p in nouvelles})
@@ -106,7 +106,7 @@ def injecter_boss(state, boite):
 
 def ecrire_etat(boite, now):
     """Fichier d'etat lisible (aucun envoi) : messages sans reponse, notes non relevees."""
-    L = ["# ETAT DU CANAL Boss <-> coordinator (mis a jour " + time.strftime("%Y-%m-%d %H:%MZ", time.gmtime(now)) + ")", ""]
+    L = ["# ETAT DU CANAL Boss <-> Claude Code session (mis a jour " + time.strftime("%Y-%m-%d %H:%MZ", time.gmtime(now)) + ")", ""]
     sans = []
     for f in sorted(LINK.glob("inbox-*.md")):
         ident = f.stem[len("inbox-"):]
@@ -147,15 +147,15 @@ def main():
             if envoyer("Sous Chef", texte):
                 state["rappel"][ident] = int(now)
         if age >= ALERTE_MIN and ident not in state["alerte"]:
-            texte = (f"ALERTE CANAL BOSS→coordinator : le message {ident} n'a toujours pas de réponse du coordinateur "
-                     f"après {int(age)} min (rappel envoyé). Préviens le propriétaire du projet : le coordinateur attend peut-être une autorisation.")
+            texte = (f"ALERTE CANAL BOSS→session Claude Code : le message {ident} n'a toujours pas de réponse de la session Claude Code "
+                     f"après {int(age)} min (rappel envoyé). Préviens le propriétaire du projet : la session Claude Code attend peut-être une autorisation.")
             if envoyer("Contrôle VPS", texte):
                 state["alerte"][ident] = int(now)
 
     for f in sorted((LINK / "outbox").glob("*.md")):
         age = (now - f.stat().st_mtime) / 60
         if age >= OUTBOX_MIN and f.name not in state["outbox"]:
-            texte = (f"ALERTE CANAL coordinator→BOSS : la note « {f.name} » attend dans l'outbox depuis {int(age)} min, "
+            texte = (f"ALERTE CANAL session Claude Code→BOSS : la note « {f.name} » attend dans l'outbox depuis {int(age)} min, "
                      "non relevée par le Boss. Demande au propriétaire du projet d'écrire « relève » au Boss dans ChatGPT.")
             if envoyer("Contrôle VPS", texte):
                 state["outbox"][f.name] = int(now)

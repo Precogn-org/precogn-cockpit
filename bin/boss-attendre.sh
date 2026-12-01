@@ -1,5 +1,5 @@
 #!/bin/bash
-# Attend (long-poll) une nouvelle reponse du coordinateur/supervisor pour le Boss, puis l'affiche et rend la main.
+# Attend (long-poll) une nouvelle reponse de la session Claude Code (ou du propriétaire du projet) pour le Boss, puis l'affiche et rend la main.
 # Usage : boss-attendre.sh [secondes_max]   (defaut 600)
 # Ne modifie rien d'existant : s'appuie sur boss-ask.sh (sans argument) pour AFFICHER et marquer comme vu.
 # Pas de doublon : le curseur est le meme que celui de boss-ask.sh (.vus-pour-boss + outbox/lus).
