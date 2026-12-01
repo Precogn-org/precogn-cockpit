@@ -90,4 +90,4 @@ Le processus devra traiter les doublons, les conflits d'intérêts, la traçabil
 - Aucun prix, rendement, rachat, liquidité ou conversion en euros n'est promis.
 - Cette note est informative ; elle ne constitue ni une offre de vente de tokens ni une sollicitation d'investissement.
 
-**🤖 Gimly — ChatGPT**
+**🤖 ChatGPT**
