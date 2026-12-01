@@ -25,9 +25,9 @@ Example:
 ```sh
 export COCKPIT_BUS_DIR="$HOME/.local/share/precogn-cockpit/bus"
 python3 bin/session-bus.py register gpt-main "ChatGPT main" --kind chatgpt
-python3 bin/session-bus.py register claude-coordinator "Claude Code coordinator" --kind claude-code
-python3 bin/session-bus.py send gpt-main claude-coordinator "Please review the architecture proposal."
-python3 bin/session-bus.py inbox claude-coordinator --pending
+python3 bin/session-bus.py register claude-session "Claude Code session" --kind claude-code
+python3 bin/session-bus.py send gpt-main claude-session "Please review the architecture proposal."
+python3 bin/session-bus.py inbox claude-session --pending
 ```
 
 ## Message lifecycle
@@ -53,7 +53,7 @@ mailboxes and files are restricted to owner permissions (0700/0600).
 
 ## Integration plan
 
-1. Keep the existing Boss <-> coordinator bridge working unchanged.
+1. Keep the existing Boss <-> Claude Code session bridge working unchanged.
 2. Register each agent/session with a stable ID and declared capabilities.
 3. Add inbox polling/adapters for Claude Code and any authorized ChatGPT tool
    session; ChatGPT itself can only retrieve messages when its turn invokes the
