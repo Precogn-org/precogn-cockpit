@@ -8,6 +8,8 @@ LINK=${COCKPIT_LINK_DIR:-"$BASE/link"}
 MAILBOX=${COCKPIT_MAILBOX:-"$BASE/POUR_BOSS.md"}
 COCKPIT_CWD=${COCKPIT_CWD:-"$HOME"}
 CLAUDE_BIN=${CLAUDE_BIN:-$(command -v claude || true)}
+# Nom (ou morceau de nom) de la session Claude Code qui reçoit les messages. À régler selon votre déploiement.
+RELAY_SESSION=${COCKPIT_RELAY_SESSION:-"Cockpit relay"}
 WAIT=${BOSS_ASK_WAIT:-1800}
 
 mkdir -p "$LINK/outbox" "$(dirname "$MAILBOX")"
@@ -79,7 +81,7 @@ BEFORE=$(stat -c %Y "$MAILBOX" 2>/dev/null || echo 0)
 (
   cd "$COCKPIT_CWD" || exit 1
   timeout 180 "$CLAUDE_BIN" --model haiku -p \
-    "Utilise ListAgents, trouve la session dont le nom contient « Sous Chef », puis envoie-lui avec SendMessage EXACTEMENT ce texte, sans rien ajouter :
+    "Utilise ListAgents, trouve la session dont le nom contient « $RELAY_SESSION », puis envoie-lui avec SendMessage EXACTEMENT ce texte, sans rien ajouter :
 [BOSS-LINK $ID] Message du Boss : $REQUEST
 ---
 Après réception, la session Claude Code doit traiter le message et écrire sa réponse dans $MAILBOX sous un titre contenant exactement « BOSS-LINK $ID ». Ne tente pas d'écrire toi-même ce fichier." \
@@ -91,7 +93,7 @@ nudge() {
   (
     cd "$COCKPIT_CWD" || exit 1
     timeout 120 "$CLAUDE_BIN" --model haiku -p \
-      "Utilise ListAgents, trouve la session dont le nom contient « Sous Chef », puis envoie-lui avec SendMessage EXACTEMENT ce texte, sans rien ajouter :
+      "Utilise ListAgents, trouve la session dont le nom contient « $RELAY_SESSION », puis envoie-lui avec SendMessage EXACTEMENT ce texte, sans rien ajouter :
 RELÈVE — le Boss attend ta réponse à BOSS-LINK $ID. Lis ta boîte aux lettres $MAILBOX et écris ta réponse sous un titre contenant « BOSS-LINK $ID ». Ne lance PAS boss-ask.sh : il est réservé au Boss." \
       --allowedTools ListAgents SendMessage ToolSearch \
       > "$LINK/relay-$ID-releve-$1.log" 2>&1

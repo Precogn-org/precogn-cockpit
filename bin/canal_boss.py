@@ -23,6 +23,7 @@ FENETRE_H = float(os.environ.get("CANAL_FENETRE_H", "24"))
 DRY = "--dry" in sys.argv
 PASSIF = not (LINK / ".reveils-actifs").exists()
 CLAUDE = os.environ.get("CLAUDE_BIN", shutil.which("claude") or "claude")
+RELAY_SESSION = os.environ.get("COCKPIT_RELAY_SESSION", "Cockpit relay")   # nom (ou morceau de nom) de la session Claude Code qui reçoit les rappels
 
 
 def log(msg):
@@ -144,7 +145,7 @@ def main():
             texte = (f"RELÈVE — le message du Boss {ident} n'a pas de réponse depuis {int(age)} min. "
                      f"Lis ta boîte {MAILBOX} et réponds sous un titre contenant « BOSS-LINK {ident} ». "
                      "Ne lance PAS boss-ask.sh : il est réservé au Boss. (Contrôle automatique du canal.)")
-            if envoyer("Sous Chef", texte):
+            if envoyer(RELAY_SESSION, texte):
                 state["rappel"][ident] = int(now)
         if age >= ALERTE_MIN and ident not in state["alerte"]:
             texte = (f"ALERTE CANAL BOSS→session Claude Code : le message {ident} n'a toujours pas de réponse de la session Claude Code "
