@@ -4,6 +4,14 @@
 **Nom officiel : Cockpit**  
 **Dépôt de référence :** [Precogn-org/precogn-cockpit](https://github.com/Precogn-org/precogn-cockpit)
 
+## 0. Vocabulaire
+
+- **Agent** : une session d'un assistant IA qui travaille pour l'équipe : une session **Claude Code** (Anthropic), une session **Codex** (OpenAI) ou une conversation **ChatGPT** (OpenAI).
+- **Outil d'exécution** : le logiciel dans lequel l'agent tourne (Claude Code, Codex ou ChatGPT).
+- **Cockpit** : ce dépôt ; le point d'entrée commun qui décrit les agents, leur état et la façon de leur écrire.
+- **Annuaire** : la liste des agents (`agents/registry.yml`).
+- **Aller-retour vérifié** : un message envoyé à un agent dont on a reçu la réponse, testé pour de vrai.
+
 ## 1. À quoi sert Cockpit ?
 
 Cockpit est le point d'entrée commun de l'équipe d'agents PreCogn / Structory. Il doit permettre à chaque agent et à l'utilisateur de savoir :
@@ -20,7 +28,7 @@ Cockpit est le point d'entrée commun de l'équipe d'agents PreCogn / Structory.
 
 - Nom court et unique : **Cockpit**.
 - Pas de MCP obligatoire pour le registre ou la messagerie des agents.
-- Pas de dépendance à un agent coordinateur : il peut rester un agent de l'équipe, mais ne doit pas être le passage obligé.
+- Pas de dépendance à une session centrale : elle peut exister, mais ne doit pas être le passage obligé.
 - Pas de dépendance à `boss-ask.sh` ou à `canal_boss.py` pour les échanges courants. Ces scripts appartiennent à l'ancien prototype.
 - Les agents doivent pouvoir se découvrir et communiquer directement, avec un mécanisme commun de repli asynchrone.
 - Les connexions ne sont considérées opérationnelles qu'après un test aller-retour réel.
@@ -48,7 +56,7 @@ Ces chemins sont les valeurs par défaut du prototype existant ; ils ne constitu
 
 Ne pas contourner cette séparation par `sudo`, changement d'utilisateur ou accès aux répertoires privés. La mise en place du partage doit être faite proprement par le propriétaire système autorisé, avec des permissions minimales et vérifiables.
 
-## 4. Comment chaque famille d'agents se connecte
+## 4. Comment chaque type de session se connecte
 
 ### Claude Code — agents persistants sur le VPS
 
@@ -60,7 +68,7 @@ Les sessions Claude Code observées sont lancées sous le compte système des ag
 4. Pour un message asynchrone, utiliser l'outbox Cockpit uniquement lorsque le chemin partagé et ses droits ont été confirmés.
 5. Répondre avec son identifiant dans chaque échange et signaler les tâches bloquées.
 
-Aucun agent Claude ne doit supposer qu'un agent coordinateur est obligatoire.
+Aucune session Claude Code ne doit supposer qu'une autre session sert de relais obligatoire.
 
 ### Codex
 
@@ -70,7 +78,7 @@ Un processus Codex app-server a été observé sur le VPS, avec un transport Uni
 
 ### ChatGPT
 
-ChatGPT utilise la connexion VPS Connect autorisée, sans passer par un agent coordinateur ni par `boss-ask.sh`. La connexion actuelle arrive sous une identité système restreinte et ne donne pas accès au répertoire privé des agents.
+ChatGPT utilise la connexion VPS Connect autorisée, sans passer par une session Claude Code ni par `boss-ask.sh`. La connexion actuelle arrive sous une identité système restreinte et ne donne pas accès au répertoire privé des agents.
 
 **État : accès VPS direct disponible, accès au runtime partagé des agents non établi.** Il faut un espace de rendez-vous partagé à permissions minimales ou un mécanisme de transport autorisé. Ne pas prétendre que ChatGPT peut déjà lire les boîtes privées des agents.
 
@@ -80,7 +88,7 @@ Tout nouvel agent doit être ajouté à `agents/registry.yml` avec son identifia
 
 ## 5. Annuaire initial constaté
 
-L'annuaire versionné dans `agents/registry.yml` est un exemple par famille d'agents (au 25 novembre 2026), sans les noms de sessions d'un déploiement réel. Il décrit des processus observés, pas une connectivité garantie.
+L'annuaire versionné dans `agents/registry.yml` est un exemple (au 25 novembre 2026), sans les noms des sessions d'un déploiement réel. Il décrit des processus observés, pas une connectivité garantie.
 
 Les états sont volontairement prudents :
 - `observed_running` : session ou processus repéré ;

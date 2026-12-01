@@ -2,14 +2,16 @@
 
 > **Point d'entrée obligatoire pour tout agent intervenant sur PreCogn / Structory.**
 > Lire ce fichier puis `docs/COCKPIT-AGENTS.md` avant toute intervention transverse.
+>
+> **Vocabulaire** : un *agent* est une session d'un assistant IA (une session Claude Code, une session Codex ou une conversation ChatGPT). Les définitions complètes sont dans la section 0 de `docs/COCKPIT-AGENTS.md`.
 
 ## Règle générale
 
 - Le nom du hub est **Cockpit** (pas « Cockpit GPT »).
 - Cockpit est le point d'entrée commun : identité, annuaire, état, échanges et règles de connexion.
 - Aucun MCP n'est requis pour gérer les agents.
-- Aucun agent ne doit imposer un agent coordinateur comme relais obligatoire. Les agents se parlent directement quand leur runtime le permet.
-- `boss-ask.sh`, `canal_boss.py` et l'ancien circuit « ChatGPT → agent coordinateur → agents » sont historiques : ne pas les utiliser comme protocole par défaut.
+- Aucune session ne doit servir de relais obligatoire entre les autres : les sessions se parlent directement quand leur outil le permet.
+- `boss-ask.sh`, `canal_boss.py` et l'ancien circuit « ChatGPT → une session Claude Code → les autres sessions » sont historiques : ne pas les utiliser comme protocole par défaut.
 
 ## À faire au démarrage
 

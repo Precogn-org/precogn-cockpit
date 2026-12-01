@@ -9,12 +9,12 @@ Cockpit fournit un point d'entrée unique pour l'identité des agents, leur annu
 
 - **[AGENTS.md](AGENTS.md)** — consignes obligatoires pour chaque agent.
 - **[Guide de connexion des agents](docs/COCKPIT-AGENTS.md)** — où se trouve Cockpit, comment s'y connecter, état réel des intégrations et travaux restants.
-- **[Annuaire initial](agents/registry.yml)** — exemple d'annuaire par famille d'agents (au 25 novembre 2026).
+- **[Annuaire initial](agents/registry.yml)** — exemple d'annuaire (au 25 novembre 2026).
 
 ## Architecture retenue
 
 - Aucun MCP obligatoire pour la gestion des agents.
-- Pas de relais obligatoire par un agent coordinateur.
+- Aucune session n'est un relais obligatoire.
 - Pas d'utilisation par défaut de `boss-ask.sh` ou de `canal_boss.py`.
 - Communication directe entre agents lorsque leur runtime le permet ; canal asynchrone partagé après validation des permissions.
 - Un agent n'est déclaré connecté qu'après un test réel d'aller-retour.
@@ -85,7 +85,7 @@ Local smoke checks (syntax and isolated mailbox behavior; they do **not** replac
    > When you receive `[BOSS-LINK <id>] …`, append your answer to `$COCKPIT_MAILBOX` under a heading containing `BOSS-LINK <id>`. To tell the boss something on your own, write `$COCKPIT_LINK_DIR/outbox/<date>-<topic>.md`.
 4. In ChatGPT, give the boss one standing instruction: *When I write `relève`, run `boss-ask.sh` with your remote-shell tool and handle what is waiting.*
 
-Configuration: `BOSS_BASE` (default `~/.local/share/precogn-cockpit`), `COCKPIT_LINK_DIR`, `COCKPIT_MAILBOX`, `COCKPIT_CWD`, `CLAUDE_BIN`, and `BOSS_ASK_WAIT`. For `canal_boss.py`, see `CANAL_BASE`, `CANAL_STATE`, and `CANAL_BOSS_CWD` in the source. Keep the coordinator protocol and all paths consistent across the scripts and agent session.
+Configuration: `BOSS_BASE` (default `~/.local/share/precogn-cockpit`), `COCKPIT_LINK_DIR`, `COCKPIT_MAILBOX`, `COCKPIT_CWD`, `CLAUDE_BIN`, `COCKPIT_RELAY_SESSION` (name of the Claude Code session that receives the messages; default `Cockpit relay`), and `BOSS_ASK_WAIT`. For `canal_boss.py`, see `CANAL_BASE`, `CANAL_STATE`, and `CANAL_BOSS_CWD` in the source. Keep the coordinator protocol and all paths consistent across the scripts and agent session.
 
 ## Limits (read before using)
 
