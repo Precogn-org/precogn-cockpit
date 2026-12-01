@@ -1,6 +1,6 @@
 #!/bin/bash
-# Boss <-> coordinator relay.
-# Usage: boss-ask.sh "message" -> send to coordinator and wait for a response.
+# Boss <-> Claude Code session relay.
+# Usage: boss-ask.sh "message" -> send to the Claude Code session and wait for a response.
 #        boss-ask.sh             -> deliver queued outbox messages.
 set -u
 BASE=${BOSS_BASE:-"${HOME}/.local/share/precogn-cockpit"}
@@ -26,7 +26,7 @@ seen = set(open(st).read().split()) if not first else set()
 new = [p for p in secs if h(p) not in seen]
 if first: new = secs[:6]
 if new:
-    print("===== POUR_BOSS.md : %d NOUVELLE(S) réponse(s) du coordinateur =====" % len(new))
+    print("===== POUR_BOSS.md : %d NOUVELLE(S) réponse(s) de la session Claude Code =====" % len(new))
     for p in new: print(p.rstrip() + "\n")
 else:
     print("===== POUR_BOSS.md : AUCUNE nouvelle réponse depuis ta dernière relève =====")
@@ -46,12 +46,12 @@ deliver_outbox() {
   shopt -s nullglob
   local f files=("$LINK"/outbox/*.md)
   if [ ${#files[@]} -eq 0 ]; then
-    echo "===== OUTBOX : vide (aucune note du coordinateur en attente) ====="
+    echo "===== OUTBOX : vide (aucune note de la session Claude Code en attente) ====="
     return
   fi
   mkdir -p "$LINK/outbox/lus"
   for f in "${files[@]}"; do
-    echo "===== Note du coordinateur ($(basename "$f" .md)) ====="
+    echo "===== Note de la session Claude Code ($(basename "$f" .md)) ====="
     cat "$f"
     echo
     [ "$mode" = "peek" ] || mv "$f" "$LINK/outbox/lus/"
@@ -73,16 +73,16 @@ REQUEST="$1"
 printf '%s\n' "$REQUEST" > "$LINK/inbox-$ID.md"
 BEFORE=$(stat -c %Y "$MAILBOX" 2>/dev/null || echo 0)
 
-# The ephemeral relay only sends the request to coordinator.
+# The ephemeral relay only sends the request to the Claude Code session.
 # It must NOT write files itself: Claude Code permission prompts made the old
-# reply-file protocol unreliable. coordinator writes its answer to POUR_BOSS.md.
+# reply-file protocol unreliable. The Claude Code session writes its answer to POUR_BOSS.md.
 (
   cd "$COCKPIT_CWD" || exit 1
   timeout 180 "$CLAUDE_BIN" --model haiku -p \
     "Utilise ListAgents, trouve la session dont le nom contient « Sous Chef », puis envoie-lui avec SendMessage EXACTEMENT ce texte, sans rien ajouter :
 [BOSS-LINK $ID] Message du Boss : $REQUEST
 ---
-Après réception, le coordinateur doit traiter le message et écrire sa réponse dans $MAILBOX sous un titre contenant exactement « BOSS-LINK $ID ». Ne tente pas d'écrire toi-même ce fichier." \
+Après réception, la session Claude Code doit traiter le message et écrire sa réponse dans $MAILBOX sous un titre contenant exactement « BOSS-LINK $ID ». Ne tente pas d'écrire toi-même ce fichier." \
     --allowedTools ListAgents SendMessage ToolSearch \
     > "$LINK/relay-$ID.log" 2>&1
 ) &
@@ -98,11 +98,11 @@ RELÈVE — le Boss attend ta réponse à BOSS-LINK $ID. Lis ta boîte aux lettr
   ) &
 }
 
-echo "Message $ID remis au coordinateur. Attente de sa réponse (max ${WAIT}s)..."
+echo "Message $ID remis à la session Claude Code. Attente de sa réponse (max ${WAIT}s)..."
 
 for ((i=0; i<WAIT; i+=5)); do
   if grep -qF "BOSS-LINK $ID" "$MAILBOX" 2>/dev/null; then
-    echo "===== Réponse du coordinateur ====="
+    echo "===== Réponse de la session Claude Code ====="
     awk -v marker="BOSS-LINK $ID" '
       index($0, marker) {show=1}
       show {print}
@@ -116,6 +116,6 @@ for ((i=0; i<WAIT; i+=5)); do
   sleep 5
 done
 
-echo "Pas de réponse du coordinateur en ${WAIT}s (session occupée ou arrêtée)."
+echo "Pas de réponse de la session Claude Code en ${WAIT}s (session occupée ou arrêtée)."
 echo "Relance sans argument pour relever outbox : $0"
 deliver_outbox peek
