@@ -36,10 +36,11 @@ jobs:
           FR. `evaluer(pr)` est une fonction PURE : elle rend la liste des raisons de refus (liste vide = toutes les
           conditions du point 4 sont remplies). `traiter(api, repo, executer)` lit GitHub, évalue chaque PR portant
           l'étiquette « fusion-auto » et, avec executer=True ET sauf FUSION_AUTO=off (frein), fusionne (sha vérifié) puis journalise.
-          Aucune session ne fusionne : seule l'Action le fait. Aucun secret : le jeton est celui de l'Action (GITHUB_TOKEN).
+          V00 valide par écrit (relecture signée, SHA, risque vérifié, empreinte du corps) ; aucune session ne fusionne : seule l'Action le fait. Gabarits : GABARIT.md. Aucun secret : le jeton est celui de l'Action (GITHUB_TOKEN).
           EN. `evaluer(pr)` is a PURE function returning the refusal reasons (empty = every condition of point 4 holds).
           `traiter` merges with executer=True unless FUSION_AUTO=off (brake). Only the Action merges; no session does.
           """
+          import hashlib
           import json
           import os
           import re
@@ -71,9 +72,23 @@ jobs:
               ("adresse IP", re.compile(r"\b(?!127\.0\.0\.1\b|0\.0\.0\.0\b|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)\d{1,3}(\.\d{1,3}){3}\b")),
               ("chemin privé", re.compile(r"/home/[A-Za-z0-9_-]+/|/etc/[A-Za-z0-9_-]+|\.config/|\.credentials")),
           ]
-          RE_RISQUE = re.compile(r"Risque\s*(\d)\s*/\s*3", re.I)
+          # Formes de déclaration de risque acceptées (première occurrence) : « Risque 1/3 », « **Risque :** 1 », « Risque / Risk : 1/3 », « Risk 1/3 ».
+          RE_RISQUE = re.compile(r"\b(?:Risque|Risk)\b(?:\s*/\s*(?:Risque|Risk)\b)?[\s*:]*?(\d)\b(?:\s*/\s*3)?", re.I)
+          RE_RISQUE_VERIFIE = re.compile(r"^Risque vérifié\s*:\s*(\d)\s*$", re.M)
+          RE_CORPS = re.compile(r"^Corps\s*:\s*([0-9a-f]{64})\s*$", re.M)
+          VALIDEUR = "v00"   # B.5.14 : c'est V00 qui valide, pas un robot ; le robot ne fait qu'exécuter la fusion une fois la validation signée posée
           RE_AUTEURE = re.compile(r"^Auteure\s*:\s*(.+?)\s*$", re.M)
           RE_RELECTURE = re.compile(r"^Relectrice\s*:\s*(.+?)\s*·\s*SHA\s*([0-9a-f]{40})\s*$", re.M)
+
+
+          def _segment(nom):
+              """Nom normalisé d'une session : « V00 · Sous Chef claude » -> « v00 »."""
+              return (nom or "").split("·")[0].strip().lower()
+
+
+          def empreinte_corps(corps):
+              """SHA-256 du corps de la PR (fins de ligne normalisées) : la validation de V00 y est liée ; modifier le corps après coup l'invalide."""
+              return hashlib.sha256((corps or "").replace("\r\n", "\n").strip().encode("utf-8")).hexdigest()
 
 
           def _lignes_ajoutees(patch):
@@ -90,6 +105,8 @@ jobs:
                   r.append("PR en brouillon")
               if pr.get("base") != "main":
                   r.append("la base n'est pas main")
+              if not pr.get("head_repo") or pr.get("head_repo") != pr.get("repo"):
+                  r.append("PR venant d'un fork ou dépôt de tête inconnu (head.repo ≠ dépôt)")
               if pr.get("mergeable") is False:
                   r.append("conflit avec la base")
               body = pr.get("body") or ""
@@ -112,11 +129,15 @@ jobs:
                   r.append("plus de %d lignes" % MAX_LIGNES)
               for f in fichiers:
                   nom = f.get("filename", "")
-                  base = nom.rsplit("/", 1)[-1]
-                  if base in DOCS_REFERENCE:
-                      r.append("document de référence touché (%s) : risque 3 d'office, accord écrit de larose75" % base)
-                  elif INTERDITS.search(nom):
-                      r.append("fichier interdit (production, déploiement, secrets, authentification, pare-feu/DNS, journal/argent, CI) : %s" % nom)
+                  # un renommage/déplacement compte pour l'ANCIEN et le NOUVEAU chemin (déplacer .github/ ou secrets/ vers docs/ ne passe pas)
+                  for chemin in (nom, f.get("previous_filename") or ""):
+                      if not chemin:
+                          continue
+                      base = chemin.rsplit("/", 1)[-1]
+                      if base in DOCS_REFERENCE:
+                          r.append("document de référence touché (%s) : risque 3 d'office, accord écrit de larose75" % base)
+                      elif INTERDITS.search(chemin):
+                          r.append("fichier interdit (production, déploiement, secrets, authentification, pare-feu/DNS, journal/argent, CI) : %s" % chemin)
                   if f.get("patch") is None:
                       r.append("contenu illisible (fichier binaire ou trop gros) : %s" % nom)
               # --- contrôle des secrets et données privées (lignes ajoutées)
@@ -136,33 +157,45 @@ jobs:
               for c in checks:
                   if c.get("status") != "completed" or c.get("conclusion") != "success":
                       r.append("CI non verte ou test sauté : %s (%s/%s)" % (c.get("name"), c.get("status"), c.get("conclusion")))
-              # --- relecture signée par une AUTRE session, étiquette posée après
+              # --- validation signée par V00 (2_PROCESS : c'est V00 qui valide la PR, pas un robot) ; l'étiquette est posée après
               m_aut = RE_AUTEURE.search(body)
               auteure = m_aut.group(1).strip() if m_aut else ""
               if not auteure:
                   r.append("ligne « Auteure : <session> » absente du corps")
+              elif _segment(auteure) == VALIDEUR:
+                  r.append("V00 auteure : pas de fusion automatique, clic de larose75")
               relecture = None
               for c in pr.get("comments") or []:
                   m = RE_RELECTURE.search(c.get("body") or "")
                   if m:
                       relecture = (m.group(1).strip(), m.group(2), c)
               if relecture is None:
-                  r.append("aucune relecture signée (« Relectrice : <session> · SHA <40 caractères> »)")
+                  r.append("aucune validation signée (« Relectrice : V00 · SHA <40 caractères> »)")
               else:
                   nom_rel, sha_rel, com = relecture
                   corps_rel = com.get("body") or ""
-                  if auteure and nom_rel.lower() == auteure.lower():
-                      r.append("la relectrice est l'auteure : elle ne peut pas relire sa propre PR")
+                  if _segment(nom_rel) != VALIDEUR:
+                      r.append("seule V00 valide : relectrice « %s » refusée" % nom_rel)
                   if sha_rel != pr.get("head_sha"):
-                      r.append("la relecture porte sur un autre commit que la tête actuelle de la PR (relecture périmée)")
+                      r.append("la validation porte sur un autre commit que la tête actuelle de la PR (périmée)")
                   if not next((l.strip() for l in corps_rel.splitlines() if l.strip()), "") == SIGNATURE:
-                      r.append("relecture non signée (première ligne)")
+                      r.append("validation non signée (première ligne)")
                   if len([l for l in corps_rel.splitlines() if l.lstrip().startswith("- ")]) < 3:
-                      r.append("la relecture ne liste pas ce qui a été vérifié (au moins 3 points « - »)")
+                      r.append("la validation ne liste pas ce qui a été vérifié (au moins 3 points « - »)")
+                  m_rv = RE_RISQUE_VERIFIE.search(corps_rel)
+                  if not m_rv:
+                      r.append("« Risque vérifié : N » absent de la validation")
+                  elif risques and m_rv.group(1) != risques[0]:
+                      r.append("risque vérifié (%s) différent du risque du corps (%s)" % (m_rv.group(1), risques[0]))
+                  m_co = RE_CORPS.search(corps_rel)
+                  if not m_co:
+                      r.append("« Corps : <empreinte SHA-256> » absent de la validation")
+                  elif m_co.group(1) != empreinte_corps(body):
+                      r.append("le corps de la PR a été modifié après la validation (empreinte différente)")
                   if ETIQUETTE not in (pr.get("labels") or []):
                       r.append("étiquette « %s » absente" % ETIQUETTE)
                   elif not pr.get("label_added_at") or pr["label_added_at"] < com.get("created_at", ""):
-                      r.append("l'étiquette a été posée AVANT la relecture")
+                      r.append("l'étiquette a été posée AVANT la validation")
               return r
 
 
@@ -213,7 +246,9 @@ jobs:
               return {"flag": flag, "base": p["base"]["ref"], "draft": p.get("draft", False), "mergeable": p.get("mergeable"), "head_sha": sha,
                       "body": p.get("body") or "", "labels": [l["name"] for l in p.get("labels", [])],
                       "label_added_at": evts[-1]["created_at"] if evts else None,
-                      "files": [{"filename": f["filename"], "additions": f["additions"], "deletions": f["deletions"], "patch": f.get("patch")} for f in fichiers],
+                      "repo": repo, "head_repo": ((p.get("head") or {}).get("repo") or {}).get("full_name"),
+                      "files": [{"filename": f["filename"], "previous_filename": f.get("previous_filename"), "additions": f["additions"], "deletions": f["deletions"],
+                                 "patch": f.get("patch")} for f in fichiers],
                       "checks": checks, "comments": commentaires}
 
 
@@ -261,6 +296,9 @@ jobs:
 
 
           def main():
+              if "--empreinte" in sys.argv:   # gh pr view N --json body -q .body | python3 evaluer.py --empreinte  -> ligne « Corps : … » de la validation
+                  print("Corps : " + empreinte_corps(sys.stdin.read()))
+                  return 0
               repo, jeton = os.environ.get("GITHUB_REPOSITORY", ""), os.environ.get("GITHUB_TOKEN", "")
               if not repo or not jeton:
                   print("GITHUB_REPOSITORY et GITHUB_TOKEN requis")
