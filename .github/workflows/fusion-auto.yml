@@ -30,8 +30,8 @@ jobs:
         run: |
           cat > fusion_auto_evaluer.py <<'PYEOF_FUSION_AUTO'
           #!/usr/bin/env python3
-          """Fusion automatique encadrée des PR techniques (2_PROCESS.md B.5.14, décision du 23/11/2026).
-          Bounded auto-merge of technical PRs (B.5.14).
+          """Fusion automatique encadrée des PR de risque 1 (2_PROCESS.md B.5.14, décision du 23/11/2026, étendue le 29/11/2026).
+          Bounded auto-merge of PRs of risk 1 (B.5.14).
 
           FR. `evaluer(pr)` est une fonction PURE : elle rend la liste des raisons de refus (liste vide = toutes les
           conditions du point 4 sont remplies). `traiter(api, repo, executer)` lit GitHub, évalue chaque PR portant
@@ -50,12 +50,18 @@ jobs:
           SIGNATURE = "🤖 Wolli proudly powered by Claude Code"
           ETIQUETTE = "fusion-auto"
           MAX_FICHIERS, MAX_LIGNES = 30, 800
-          CHEMINS_AUTORISES = ("tests/", "docs/")   # v1 prudente : périmètre technique démontrable par machine
           DOCS_REFERENCE = ("0_PRECOGN.md", "1_STRUCTORY.md", "2_PROCESS.md", "0.1_ECCS_European_Cumulative_Culture_School.md", "0.1_ECCS_European_Cumulative_Culture_School.pdf", "0.1.1-process-eccs.md")
+          # 2_PROCESS B.5.14 point 4 : « aucun fichier de configuration de production, de déploiement, de secrets, d'authentification, de pare-feu/DNS,
+          # ni de journal/argent ». On reconnaît un FICHIER DE CONFIGURATION ou un DOSSIER portant ce nom (composant de chemin), pas un simple mot dans un chemin :
+          # un test « tests/auth.test.js » ou un script « run.sh » ne sont pas de la configuration. `.github/` reste exclu (intégration continue = le robot lui-même).
+          _CONF = r"\.(json|jsonl|ya?ml|toml|ini|conf|cfg|env|db|sqlite|csv|log)"
           INTERDITS = re.compile(
-              r"(^|/)(\.github|\.env[^/]*|wrangler[^/]*|appsscript\.json|dockerfile[^/]*|docker-compose[^/]*)(/|$)"
-              r"|secret|credential|token|deploy|deploiement|nginx|ufw|firewall|pare-feu|dns|cloudflared|auth|login|session"
-              r"|journal|ledger|facture|invoice|billing|stripe|paiement|payment|prix|tarif|\.service$|\.timer$|\.sh$",
+              r"(^|/)(\.github|\.env[^/]*|wrangler[^/]*|appsscript\.json|dockerfile[^/]*|docker-compose[^/]*)(/|$)"            # CI, production, déploiement
+              r"|(^|/)deploy[^/]*|(^|/)deploiement[^/]*|(^|/)deployment[^/]*"                                                  # fichiers/dossiers de déploiement
+              r"|(^|/)(secrets?|credentials?)(/|" + _CONF + r"$|$)|\.(pem|key)$"                                               # secrets
+              r"|(^|/)(auth|oauth|authentication)(/|" + _CONF + r"$|$)"                                                       # authentification
+              r"|(^|/)(nginx|ufw|firewall|pare-feu|dns|cloudflared)(/|\.|$)"                                                   # pare-feu / DNS / tunnel
+              r"|(^|/)(journal|ledger|billing)(/|" + _CONF + r"$|$)|\.(service|timer)$",                                       # journal / argent ; unités systemd
               re.I)
           MOTIFS_SECRETS = [
               ("clé ou jeton", re.compile(r"ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|sk-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY")),
@@ -111,8 +117,6 @@ jobs:
                       r.append("document de référence touché (%s) : risque 3 d'office, accord écrit de larose75" % base)
                   elif INTERDITS.search(nom):
                       r.append("fichier interdit (production, déploiement, secrets, authentification, pare-feu/DNS, journal/argent, CI) : %s" % nom)
-                  elif not nom.startswith(CHEMINS_AUTORISES):
-                      r.append("hors du périmètre technique v1 (tests/, docs/) : %s" % nom)
                   if f.get("patch") is None:
                       r.append("contenu illisible (fichier binaire ou trop gros) : %s" % nom)
               # --- contrôle des secrets et données privées (lignes ajoutées)
